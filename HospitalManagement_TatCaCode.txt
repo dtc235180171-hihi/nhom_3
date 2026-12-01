@@ -1,0 +1,621 @@
+===== HospitalManagement/Controllers/DoctorsController.cs =====
+using HospitalManagement.Data;
+using HospitalManagement.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace HospitalManagement.Controllers
+{
+    public class DoctorsController : Controller
+    {
+        private readonly HospitalContext _db;
+        public DoctorsController(HospitalContext db) => _db = db;
+
+        // READ + tìm kiếm theo tên
+        public async Task<IActionResult> Index(string? search)
+        {
+            var query = _db.Doctors.Include(d => d.Patients).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(d => d.Name.ToLower().Contains(search.ToLower()));
+            ViewBag.Search = search;
+            return View(await query.ToListAsync());
+        }
+
+        public IActionResult Create() => View(new Doctor());
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Doctor doctor)
+        {
+            if (!ModelState.IsValid) return View(doctor);
+            _db.Doctors.Add(doctor);
+            await _db.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> Edit(int id)
+        {
+            var doctor = await _db.Doctors.FindAsync(id);
+            return doctor == null ? NotFound() : View(doctor);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Doctor doctor)
+        {
+            if (id != doctor.DoctorId) return NotFound();
+            if (!ModelState.IsValid) return View(doctor);
+            _db.Update(doctor);
+            await _db.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> Delete(int id)
+        {
+            var doctor = await _db.Doctors.Include(d => d.Patients).FirstOrDefaultAsync(d => d.DoctorId == id);
+            return doctor == null ? NotFound() : View(doctor);
+        }
+
+        [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var doctor = await _db.Doctors.Include(d => d.Patients).FirstOrDefaultAsync(d => d.DoctorId == id);
+            if (doctor != null)
+            {
+                _db.Patients.RemoveRange(doctor.Patients);
+                _db.Doctors.Remove(doctor);
+                await _db.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Index));
+        }
+    }
+}
+
+===== HospitalManagement/Controllers/PatientsController.cs =====
+using HospitalManagement.Data;
+using HospitalManagement.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace HospitalManagement.Controllers
+{
+    public class PatientsController : Controller
+    {
+        private readonly HospitalContext _db;
+        public PatientsController(HospitalContext db) => _db = db;
+
+        // READ + tìm kiếm theo tên, hiển thị qua ViewModel (kết hợp Doctor + Patient)
+        public async Task<IActionResult> Index(string? search)
+        {
+            var query = _db.Patients.Include(p => p.Doctor).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(p => p.Name.ToLower().Contains(search.ToLower()));
+
+            var list = await query.Select(p => new PatientDoctorViewModel
+            {
+                PatientId = p.PatientId,
+                PatientName = p.Name,
+                Phone = p.Phone,
+                Address = p.Address,
+                DoctorName = p.Doctor!.Name,
+                Specialty = p.Doctor!.Specialty
+            }).ToListAsync();
+
+            ViewBag.Search = search;
+            return View(list);
+        }
+
+        public IActionResult Create()
+        {
+            LoadDoctors();
+            return View(new Patient());
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Patient patient)
+        {
+            if (!ModelState.IsValid) { LoadDoctors(patient.DoctorId); return View(patient); }
+            _db.Patients.Add(patient);
+            await _db.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> Edit(int id)
+        {
+            var patient = await _db.Patients.FindAsync(id);
+            if (patient == null) return NotFound();
+            LoadDoctors(patient.DoctorId);
+            return View(patient);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Patient patient)
+        {
+            if (id != patient.PatientId) return NotFound();
+            if (!ModelState.IsValid) { LoadDoctors(patient.DoctorId); return View(patient); }
+            _db.Update(patient);
+            await _db.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> Delete(int id)
+        {
+            var patient = await _db.Patients.Include(p => p.Doctor).FirstOrDefaultAsync(p => p.PatientId == id);
+            return patient == null ? NotFound() : View(patient);
+        }
+
+        [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var patient = await _db.Patients.FindAsync(id);
+            if (patient != null)
+            {
+                _db.Patients.Remove(patient);
+                await _db.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        private void LoadDoctors(int? selected = null)
+        {
+            ViewBag.DoctorId = new SelectList(_db.Doctors.ToList(), "DoctorId", "Name", selected);
+        }
+    }
+}
+
+===== HospitalManagement/Data/HospitalContext.cs =====
+using HospitalManagement.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace HospitalManagement.Data
+{
+    public class HospitalContext : DbContext
+    {
+        public HospitalContext(DbContextOptions<HospitalContext> options) : base(options) { }
+
+        public DbSet<Doctor> Doctors => Set<Doctor>();
+        public DbSet<Patient> Patients => Set<Patient>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            // Quan hệ 1-N: Doctor (1) - Patient (N)
+            modelBuilder.Entity<Patient>()
+                .HasOne(p => p.Doctor)
+                .WithMany(d => d.Patients)
+                .HasForeignKey(p => p.DoctorId);
+
+            // Dữ liệu mẫu
+            modelBuilder.Entity<Doctor>().HasData(
+                new Doctor { DoctorId = 1, Name = "Nguyễn Văn An", Specialty = "Nội khoa", Experience = 12 },
+                new Doctor { DoctorId = 2, Name = "Trần Thị Bình", Specialty = "Nhi khoa", Experience = 8 },
+                new Doctor { DoctorId = 3, Name = "Lê Minh Cường", Specialty = "Ngoại khoa", Experience = 15 }
+            );
+            modelBuilder.Entity<Patient>().HasData(
+                new Patient { PatientId = 1, Name = "Phạm Thị Dung", Phone = "0912345678", Address = "Thái Nguyên", DoctorId = 1 },
+                new Patient { PatientId = 2, Name = "Hoàng Văn Em", Phone = "0987654321", Address = "Hà Nội", DoctorId = 1 },
+                new Patient { PatientId = 3, Name = "Vũ Thị Giang", Phone = "0901234567", Address = "Bắc Giang", DoctorId = 2 },
+                new Patient { PatientId = 4, Name = "Đỗ Văn Hùng", Phone = "0934567890", Address = "Tuyên Quang", DoctorId = 3 }
+            );
+        }
+    }
+}
+
+===== HospitalManagement/HospitalManagement.csproj =====
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.11" />
+  </ItemGroup>
+
+</Project>
+
+===== HospitalManagement/Models/Doctor.cs =====
+using System.ComponentModel.DataAnnotations;
+
+namespace HospitalManagement.Models
+{
+    public class Doctor
+    {
+        [Key]
+        public int DoctorId { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập tên bác sĩ")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Tên từ 2 đến 100 ký tự")]
+        [Display(Name = "Tên bác sĩ")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Vui lòng nhập chuyên khoa")]
+        [StringLength(100)]
+        [Display(Name = "Chuyên khoa")]
+        public string Specialty { get; set; } = string.Empty;
+
+        [Range(0, 50, ErrorMessage = "Kinh nghiệm từ 0 đến 50 năm")]
+        [Display(Name = "Kinh nghiệm (năm)")]
+        public int Experience { get; set; }
+
+        // Navigation property: 1 bác sĩ - nhiều bệnh nhân
+        public ICollection<Patient> Patients { get; set; } = new List<Patient>();
+    }
+}
+
+===== HospitalManagement/Models/Patient.cs =====
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace HospitalManagement.Models
+{
+    public class Patient
+    {
+        [Key]
+        public int PatientId { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập tên bệnh nhân")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Tên từ 2 đến 100 ký tự")]
+        [Display(Name = "Tên bệnh nhân")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
+        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0")]
+        [Display(Name = "Số điện thoại")]
+        public string Phone { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Vui lòng nhập địa chỉ")]
+        [StringLength(200)]
+        [Display(Name = "Địa chỉ")]
+        public string Address { get; set; } = string.Empty;
+
+        // Khóa ngoại tới Doctor
+        [Required(ErrorMessage = "Vui lòng chọn bác sĩ")]
+        [Display(Name = "Bác sĩ phụ trách")]
+        public int DoctorId { get; set; }
+
+        // Navigation property
+        [ForeignKey("DoctorId")]
+        public Doctor? Doctor { get; set; }
+    }
+}
+
+===== HospitalManagement/Models/PatientDoctorViewModel.cs =====
+using System.ComponentModel.DataAnnotations;
+
+namespace HospitalManagement.Models
+{
+    // ViewModel kết hợp dữ liệu Doctor và Patient
+    public class PatientDoctorViewModel
+    {
+        public int PatientId { get; set; }
+
+        [Display(Name = "Bệnh nhân")]
+        public string PatientName { get; set; } = string.Empty;
+
+        [Display(Name = "Điện thoại")]
+        public string Phone { get; set; } = string.Empty;
+
+        [Display(Name = "Địa chỉ")]
+        public string Address { get; set; } = string.Empty;
+
+        [Display(Name = "Bác sĩ")]
+        public string DoctorName { get; set; } = string.Empty;
+
+        [Display(Name = "Chuyên khoa")]
+        public string Specialty { get; set; } = string.Empty;
+    }
+}
+
+===== HospitalManagement/Program.cs =====
+using HospitalManagement.Data;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddDbContext<HospitalContext>(o => o.UseInMemoryDatabase("HospitalDb"));
+
+var app = builder.Build();
+
+// Câu 2: tạo dữ liệu mẫu
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<HospitalContext>();
+    db.Database.EnsureCreated();
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Patients}/{action=Index}/{id?}");
+
+app.Run();
+
+===== HospitalManagement/Properties/launchSettings.json =====
+{
+  "profiles": {
+    "HospitalManagement": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
+
+===== HospitalManagement/Views/Doctors/Create.cshtml =====
+@model Doctor
+@{ ViewData["Title"] = "Thêm bác sĩ"; }
+<h2 class="text-primary mb-3">Thêm bác sĩ</h2>
+<form asp-action="Create" method="post" class="col-md-6">
+    <partial name="_Form" model="Model" />
+</form>
+
+===== HospitalManagement/Views/Doctors/Delete.cshtml =====
+@model Doctor
+@{ ViewData["Title"] = "Xóa bác sĩ"; }
+<h2 class="text-danger mb-3">Xóa bác sĩ?</h2>
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Name)</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Specialty)</dt><dd class="col-sm-9">@Model.Specialty</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Experience)</dt><dd class="col-sm-9">@Model.Experience</dd>
+</dl>
+@if (Model.Patients.Any())
+{
+    <div class="alert alert-warning">Bác sĩ này đang phụ trách @Model.Patients.Count bệnh nhân. Xóa bác sĩ sẽ xóa luôn các bệnh nhân này.</div>
+}
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="DoctorId" />
+    <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+</form>
+
+===== HospitalManagement/Views/Doctors/Edit.cshtml =====
+@model Doctor
+@{ ViewData["Title"] = "Sửa bác sĩ"; }
+<h2 class="text-primary mb-3">Sửa bác sĩ</h2>
+<form asp-action="Edit" method="post" class="col-md-6">
+    <partial name="_Form" model="Model" />
+</form>
+
+===== HospitalManagement/Views/Doctors/Index.cshtml =====
+@model IEnumerable<Doctor>
+@{ ViewData["Title"] = "Danh sách bác sĩ"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="text-primary m-0">Danh sách bác sĩ</h2>
+    <a asp-action="Create" class="btn btn-success">+ Thêm bác sĩ</a>
+</div>
+
+<form asp-action="Index" method="get" class="input-group mb-3">
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo tên bác sĩ..." />
+    <button class="btn btn-primary">Tìm kiếm</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+</form>
+
+<table class="table table-hover table-bordered align-middle">
+    <thead>
+        <tr>
+            <th>Mã</th>
+            <th>@Html.DisplayNameFor(m => m.Name)</th>
+            <th>@Html.DisplayNameFor(m => m.Specialty)</th>
+            <th>@Html.DisplayNameFor(m => m.Experience)</th>
+            <th>Số bệnh nhân</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var d in Model)
+        {
+            <tr>
+                <td>@d.DoctorId</td>
+                <td class="fw-semibold">@d.Name</td>
+                <td><span class="badge bg-info text-dark">@d.Specialty</span></td>
+                <td>@d.Experience</td>
+                <td>@d.Patients.Count</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@d.DoctorId" class="btn btn-sm btn-warning">Sửa</a>
+                    <a asp-action="Delete" asp-route-id="@d.DoctorId" class="btn btn-sm btn-danger">Xóa</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" class="text-center text-muted">Không có dữ liệu</td></tr>
+        }
+    </tbody>
+</table>
+
+===== HospitalManagement/Views/Doctors/_Form.cshtml =====
+@model Doctor
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input type="hidden" asp-for="DoctorId" />
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Specialty" class="form-label"></label>
+    <input asp-for="Specialty" class="form-control" />
+    <span asp-validation-for="Specialty"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Experience" class="form-label"></label>
+    <input asp-for="Experience" class="form-control" />
+    <span asp-validation-for="Experience"></span>
+</div>
+<button type="submit" class="btn btn-primary">Lưu</button>
+<a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+
+===== HospitalManagement/Views/Patients/Create.cshtml =====
+@model Patient
+@{ ViewData["Title"] = "Thêm bệnh nhân"; }
+<h2 class="text-primary mb-3">Thêm bệnh nhân</h2>
+<form asp-action="Create" method="post" class="col-md-6">
+    <partial name="_Form" model="Model" />
+</form>
+
+===== HospitalManagement/Views/Patients/Delete.cshtml =====
+@model Patient
+@{ ViewData["Title"] = "Xóa bệnh nhân"; }
+<h2 class="text-danger mb-3">Xóa bệnh nhân?</h2>
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Name)</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Phone)</dt><dd class="col-sm-9">@Model.Phone</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Address)</dt><dd class="col-sm-9">@Model.Address</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.DoctorId)</dt><dd class="col-sm-9">@Model.Doctor?.Name</dd>
+</dl>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="PatientId" />
+    <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+</form>
+
+===== HospitalManagement/Views/Patients/Edit.cshtml =====
+@model Patient
+@{ ViewData["Title"] = "Sửa bệnh nhân"; }
+<h2 class="text-primary mb-3">Sửa bệnh nhân</h2>
+<form asp-action="Edit" method="post" class="col-md-6">
+    <partial name="_Form" model="Model" />
+</form>
+
+===== HospitalManagement/Views/Patients/Index.cshtml =====
+@model IEnumerable<PatientDoctorViewModel>
+@{ ViewData["Title"] = "Danh sách bệnh nhân"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="text-primary m-0">Danh sách bệnh nhân</h2>
+    <a asp-action="Create" class="btn btn-success">+ Thêm bệnh nhân</a>
+</div>
+
+<form asp-action="Index" method="get" class="input-group mb-3">
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo tên bệnh nhân..." />
+    <button class="btn btn-primary">Tìm kiếm</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+</form>
+
+<table class="table table-hover table-bordered align-middle">
+    <thead>
+        <tr>
+            <th>Mã</th>
+            <th>@Html.DisplayNameFor(m => m.PatientName)</th>
+            <th>@Html.DisplayNameFor(m => m.Phone)</th>
+            <th>@Html.DisplayNameFor(m => m.Address)</th>
+            <th>@Html.DisplayNameFor(m => m.DoctorName)</th>
+            <th>@Html.DisplayNameFor(m => m.Specialty)</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td>@p.PatientId</td>
+                <td class="fw-semibold">@p.PatientName</td>
+                <td>@p.Phone</td>
+                <td>@p.Address</td>
+                <td>@p.DoctorName</td>
+                <td><span class="badge bg-info text-dark">@p.Specialty</span></td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@p.PatientId" class="btn btn-sm btn-warning">Sửa</a>
+                    <a asp-action="Delete" asp-route-id="@p.PatientId" class="btn btn-sm btn-danger">Xóa</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="7" class="text-center text-muted">Không có dữ liệu</td></tr>
+        }
+    </tbody>
+</table>
+
+===== HospitalManagement/Views/Patients/_Form.cshtml =====
+@model Patient
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input type="hidden" asp-for="PatientId" />
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Phone" class="form-label"></label>
+    <input asp-for="Phone" class="form-control" />
+    <span asp-validation-for="Phone"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Address" class="form-label"></label>
+    <input asp-for="Address" class="form-control" />
+    <span asp-validation-for="Address"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="DoctorId" class="form-label"></label>
+    <select asp-for="DoctorId" asp-items="ViewBag.DoctorId" class="form-select">
+        <option value="">-- Chọn bác sĩ --</option>
+    </select>
+    <span asp-validation-for="DoctorId"></span>
+</div>
+<button type="submit" class="btn btn-primary">Lưu</button>
+<a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+
+===== HospitalManagement/Views/Shared/_Layout.cshtml =====
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Quản lý bệnh viện</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <style>
+        body { background: #f0f4f8; }
+        .navbar-brand { font-weight: 700; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+        .table thead th { background: #0d6efd; color: #fff; }
+        .field-validation-error { color: #dc3545; font-size: .875rem; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" asp-controller="Patients" asp-action="Index">🏥 Quản lý bệnh viện</a>
+            <div class="navbar-nav">
+                <a class="nav-link text-white" asp-controller="Doctors" asp-action="Index">Bác sĩ</a>
+                <a class="nav-link text-white" asp-controller="Patients" asp-action="Index">Bệnh nhân</a>
+            </div>
+        </div>
+    </nav>
+    <div class="container">
+        <div class="card p-4">
+            @RenderBody()
+        </div>
+    </div>
+    <footer class="text-center text-muted my-4">&copy; @DateTime.Now.Year - Hospital Management</footer>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive@4.0.0/dist/jquery.validate.unobtrusive.min.js"></script>
+</body>
+</html>
+
+===== HospitalManagement/Views/_ViewImports.cshtml =====
+@using HospitalManagement
+@using HospitalManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+===== HospitalManagement/Views/_ViewStart.cshtml =====
+@{
+    Layout = "_Layout";
+}
+
+===== HospitalManagement/appsettings.json =====
+{
+  "Logging": { "LogLevel": { "Default": "Information", "Microsoft.AspNetCore": "Warning" } },
+  "AllowedHosts": "*"
+}
+

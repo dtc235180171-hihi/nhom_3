@@ -1,0 +1,6 @@
+@model Doctor
+@{ ViewData["Title"] = "Thêm bác sĩ"; }
+<h2 class="text-primary mb-3">Thêm bác sĩ</h2>
+<form asp-action="Create" method="post" class="col-md-6">
+    <partial name="_Form" model="Model" />
+</form>

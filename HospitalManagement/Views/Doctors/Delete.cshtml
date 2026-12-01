@@ -1,0 +1,17 @@
+@model Doctor
+@{ ViewData["Title"] = "Xóa bác sĩ"; }
+<h2 class="text-danger mb-3">Xóa bác sĩ?</h2>
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Name)</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Specialty)</dt><dd class="col-sm-9">@Model.Specialty</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Experience)</dt><dd class="col-sm-9">@Model.Experience</dd>
+</dl>
+@if (Model.Patients.Any())
+{
+    <div class="alert alert-warning">Bác sĩ này đang phụ trách @Model.Patients.Count bệnh nhân. Xóa bác sĩ sẽ xóa luôn các bệnh nhân này.</div>
+}
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="DoctorId" />
+    <button type="submit" class="btn btn-danger">Xác nhận xóa</button>
+    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+</form>
