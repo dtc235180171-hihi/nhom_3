@@ -9,8 +9,8 @@ using QuanLyNhacCu.Data;
 
 namespace QuanLyNhacCu.Migrations
 {
-    [DbContext(typeof(AppDbContext))]
-    partial class AppDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(QuanLyNhacCuContext))]
+    partial class QuanLyNhacCuContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {

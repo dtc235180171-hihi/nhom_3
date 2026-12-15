@@ -10,8 +10,8 @@ using QuanLyNhacCu.Data;
 
 namespace QuanLyNhacCu.Migrations
 {
-    [DbContext(typeof(AppDbContext))]
-    [Migration("20261215003756_InitialCreate")]
+    [DbContext(typeof(QuanLyNhacCuContext))]
+    [Migration("20261215005048_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

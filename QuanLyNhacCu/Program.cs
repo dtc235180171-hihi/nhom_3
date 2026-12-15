@@ -4,7 +4,7 @@ using QuanLyNhacCu.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContext<QuanLyNhacCuContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
@@ -12,7 +12,7 @@ var app = builder.Build();
 // Tự áp dụng migration khi chạy (Code First) - tạo DB nếu chưa có
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var db = scope.ServiceProvider.GetRequiredService<QuanLyNhacCuContext>();
     db.Database.Migrate();
 }
 

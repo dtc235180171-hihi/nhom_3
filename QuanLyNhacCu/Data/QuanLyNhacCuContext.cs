@@ -3,9 +3,9 @@ using QuanLyNhacCu.Models;
 
 namespace QuanLyNhacCu.Data
 {
-    public class AppDbContext : DbContext
+    public class QuanLyNhacCuContext : DbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+        public QuanLyNhacCuContext(DbContextOptions<QuanLyNhacCuContext> options) : base(options) { }
 
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Instrument> Instruments => Set<Instrument>();

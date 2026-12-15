@@ -9,10 +9,10 @@ namespace QuanLyNhacCu.Controllers
 {
     public class InstrumentsController : Controller
     {
-        private readonly AppDbContext _context;
+        private readonly QuanLyNhacCuContext _context;
         private const int PageSize = 5;
 
-        public InstrumentsController(AppDbContext context)
+        public InstrumentsController(QuanLyNhacCuContext context)
         {
             _context = context;
         }
