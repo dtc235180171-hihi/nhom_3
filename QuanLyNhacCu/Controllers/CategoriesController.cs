@@ -14,7 +14,6 @@ namespace QuanLyNhacCu.Controllers
             _context = context;
         }
 
-        // GET: Categories
         public async Task<IActionResult> Index()
         {
             var categories = await _context.Categories
@@ -24,7 +23,6 @@ namespace QuanLyNhacCu.Controllers
             return View(categories);
         }
 
-        // GET: Categories/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
@@ -35,10 +33,8 @@ namespace QuanLyNhacCu.Controllers
             return View(category);
         }
 
-        // GET: Categories/Create
         public IActionResult Create() => View();
 
-        // POST: Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,Origin,Description")] Category category)
@@ -53,7 +49,6 @@ namespace QuanLyNhacCu.Controllers
             return View(category);
         }
 
-        // GET: Categories/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -62,7 +57,6 @@ namespace QuanLyNhacCu.Controllers
             return View(category);
         }
 
-        // POST: Categories/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("CategoryId,Name,Origin,Description")] Category category)
@@ -87,7 +81,6 @@ namespace QuanLyNhacCu.Controllers
             return View(category);
         }
 
-        // GET: Categories/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -98,7 +91,6 @@ namespace QuanLyNhacCu.Controllers
             return View(category);
         }
 
-        // POST: Categories/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

@@ -14,14 +14,12 @@ namespace QuanLyNhacCu.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Cấu hình quan hệ 1-N: Category (1) - Instrument (N)
             modelBuilder.Entity<Instrument>()
                 .HasOne(i => i.Category)
                 .WithMany(c => c.Instruments)
                 .HasForeignKey(i => i.CategoryId)
-                .OnDelete(DeleteBehavior.Restrict); // không cho xóa loại khi còn nhạc cụ
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Dữ liệu mẫu
             modelBuilder.Entity<Category>().HasData(
                 new Category { CategoryId = 1, Name = "Đàn dây", Origin = "Tây Ban Nha", Description = "Guitar, violin, cello..." },
                 new Category { CategoryId = 2, Name = "Bộ gõ", Origin = "Châu Phi", Description = "Trống, cajon, djembe..." },

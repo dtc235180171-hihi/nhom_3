@@ -1,12 +1,8 @@
 @model Category
-@{
-    ViewData["Title"] = "Thêm loại nhạc cụ";
-}
+@{ ViewData["Title"] = "Thêm loại"; }
 <h2>Thêm loại nhạc cụ</h2>
-<div class="row"><div class="col-md-6">
-    <form asp-action="Create" method="post">
-        <partial name="_Form" model="Model" />
-        <button type="submit" class="btn btn-primary">Lưu</button>
-        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-    </form>
-</div></div>
+<form asp-action="Create" method="post">
+    <partial name="_Form" model="Model" />
+    <button type="submit">Lưu</button>
+    <a asp-action="Index">Quay lại</a>
+</form>

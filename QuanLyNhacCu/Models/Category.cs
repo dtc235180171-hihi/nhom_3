@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace QuanLyNhacCu.Models
 {
-    // Loại nhạc cụ (bên "một" trong quan hệ 1-N)
     public class Category
     {
         [Key]
@@ -23,7 +22,6 @@ namespace QuanLyNhacCu.Models
         [Display(Name = "Mô tả")]
         public string? Description { get; set; }
 
-        // Navigation property: một Category có nhiều Instrument
         public virtual ICollection<Instrument> Instruments { get; set; } = new List<Instrument>();
     }
 }

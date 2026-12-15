@@ -1,33 +1,27 @@
 @model IEnumerable<Category>
-@{
-    ViewData["Title"] = "Loại nhạc cụ";
-}
+@{ ViewData["Title"] = "Loại nhạc cụ"; }
 <h2>Loại nhạc cụ</h2>
-<p><a asp-action="Create" class="btn btn-primary">+ Thêm loại</a></p>
-<table class="table table-bordered table-hover">
-    <thead class="table-light">
+<p><a asp-action="Create">Thêm mới</a></p>
+<table>
+    <tr>
+        <th>Tên loại</th>
+        <th>Xuất xứ</th>
+        <th>Mô tả</th>
+        <th>Số nhạc cụ</th>
+        <th></th>
+    </tr>
+    @foreach (var item in Model)
+    {
         <tr>
-            <th>@Html.DisplayNameFor(m => m.Name)</th>
-            <th>@Html.DisplayNameFor(m => m.Origin)</th>
-            <th>@Html.DisplayNameFor(m => m.Description)</th>
-            <th>Số nhạc cụ</th>
-            <th></th>
+            <td>@item.Name</td>
+            <td>@item.Origin</td>
+            <td>@item.Description</td>
+            <td>@item.Instruments.Count</td>
+            <td>
+                <a asp-action="Details" asp-route-id="@item.CategoryId">Xem</a> |
+                <a asp-action="Edit" asp-route-id="@item.CategoryId">Sửa</a> |
+                <a asp-action="Delete" asp-route-id="@item.CategoryId">Xóa</a>
+            </td>
         </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.Name</td>
-                <td>@item.Origin</td>
-                <td>@item.Description</td>
-                <td>@item.Instruments.Count</td>
-                <td class="text-nowrap">
-                    <a asp-action="Details" asp-route-id="@item.CategoryId" class="btn btn-sm btn-info">Xem</a>
-                    <a asp-action="Edit" asp-route-id="@item.CategoryId" class="btn btn-sm btn-warning">Sửa</a>
-                    <a asp-action="Delete" asp-route-id="@item.CategoryId" class="btn btn-sm btn-danger">Xóa</a>
-                </td>
-            </tr>
-        }
-    </tbody>
+    }
 </table>

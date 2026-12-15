@@ -1,18 +1,14 @@
 @model Category
-@{
-    ViewData["Title"] = "Chi tiết loại";
-}
+@{ ViewData["Title"] = "Chi tiết loại"; }
 <h2>@Model.Name</h2>
-<dl class="row">
-    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Origin)</dt><dd class="col-sm-9">@Model.Origin</dd>
-    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Description)</dt><dd class="col-sm-9">@Model.Description</dd>
-</dl>
-<h4>Nhạc cụ thuộc loại này</h4>
+<p>Xuất xứ: @Model.Origin</p>
+<p>Mô tả: @Model.Description</p>
+<h3>Nhạc cụ thuộc loại này</h3>
 <ul>
-    @foreach (var i in Model.Instruments.OrderBy(x => x.Name))
+    @foreach (var i in Model.Instruments)
     {
-        <li><a asp-controller="Instruments" asp-action="Details" asp-route-id="@i.InstrumentId">@i.Name</a> — @i.Price.ToString("N0") đ</li>
+        <li>@i.Name - @i.Price.ToString("N0")</li>
     }
 </ul>
-<a asp-action="Edit" asp-route-id="@Model.CategoryId" class="btn btn-warning">Sửa</a>
-<a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+<a asp-action="Edit" asp-route-id="@Model.CategoryId">Sửa</a> |
+<a asp-action="Index">Quay lại</a>

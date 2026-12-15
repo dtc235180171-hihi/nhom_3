@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace QuanLyNhacCu.ViewModels
 {
-    // ViewModel kết hợp dữ liệu từ Instrument và Category để hiển thị
     public class InstrumentCategoryViewModel
     {
         public int InstrumentId { get; set; }
@@ -29,7 +28,6 @@ namespace QuanLyNhacCu.ViewModels
         public string? CategoryDescription { get; set; }
     }
 
-    // ViewModel cho trang danh sách: kết quả + tìm kiếm + phân trang + sắp xếp
     public class InstrumentIndexViewModel
     {
         public List<InstrumentCategoryViewModel> Items { get; set; } = new();

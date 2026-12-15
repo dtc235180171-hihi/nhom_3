@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuanLyNhacCu.Models
 {
-    // Nhạc cụ (bên "nhiều" trong quan hệ 1-N)
     public class Instrument
     {
         [Key]
@@ -26,12 +25,10 @@ namespace QuanLyNhacCu.Models
         [Display(Name = "Giá (VNĐ)")]
         public decimal Price { get; set; }
 
-        // Khóa ngoại tới Category
         [Required(ErrorMessage = "Vui lòng chọn loại nhạc cụ")]
         [Display(Name = "Loại nhạc cụ")]
         public int CategoryId { get; set; }
 
-        // Navigation property: mỗi Instrument thuộc về một Category
         [ForeignKey(nameof(CategoryId))]
         public virtual Category? Category { get; set; }
     }

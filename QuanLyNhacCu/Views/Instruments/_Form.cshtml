@@ -1,24 +1,23 @@
 @model Instrument
-<div asp-validation-summary="ModelOnly" class="text-danger"></div>
-<div class="mb-3">
-    <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" />
-    <span asp-validation-for="Name" class="text-danger"></span>
-</div>
-<div class="mb-3">
-    <label asp-for="Material" class="form-label"></label>
-    <input asp-for="Material" class="form-control" />
-    <span asp-validation-for="Material" class="text-danger"></span>
-</div>
-<div class="mb-3">
-    <label asp-for="Price" class="form-label"></label>
-    <input asp-for="Price" class="form-control" type="number" step="1000" min="0" />
-    <span asp-validation-for="Price" class="text-danger"></span>
-</div>
-<div class="mb-3">
-    <label asp-for="CategoryId" class="form-label"></label>
-    <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.CategoryId">
+<p>
+    <label asp-for="Name"></label><br />
+    <input asp-for="Name" />
+    <span asp-validation-for="Name" class="error"></span>
+</p>
+<p>
+    <label asp-for="Material"></label><br />
+    <input asp-for="Material" />
+    <span asp-validation-for="Material" class="error"></span>
+</p>
+<p>
+    <label asp-for="Price"></label><br />
+    <input asp-for="Price" type="number" min="0" />
+    <span asp-validation-for="Price" class="error"></span>
+</p>
+<p>
+    <label asp-for="CategoryId"></label><br />
+    <select asp-for="CategoryId" asp-items="ViewBag.CategoryId">
         <option value="">-- Chọn loại --</option>
     </select>
-    <span asp-validation-for="CategoryId" class="text-danger"></span>
-</div>
+    <span asp-validation-for="CategoryId" class="error"></span>
+</p>

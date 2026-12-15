@@ -17,22 +17,18 @@ namespace QuanLyNhacCu.Controllers
             _context = context;
         }
 
-        // GET: Instruments?searchString=..&sortOrder=..&page=..
-        // Tìm kiếm theo tên + sắp xếp tăng/giảm + phân trang
         public async Task<IActionResult> Index(string? searchString, string? sortOrder, int page = 1)
         {
             sortOrder ??= "name_asc";
 
             var query = _context.Instruments.Include(i => i.Category).AsQueryable();
 
-            // 1. Tìm kiếm theo tên
             if (!string.IsNullOrWhiteSpace(searchString))
             {
                 var keyword = searchString.Trim();
                 query = query.Where(i => i.Name.Contains(keyword));
             }
 
-            // 2. Sắp xếp theo tên / giá / loại, tăng và giảm
             query = sortOrder switch
             {
                 "name_desc" => query.OrderByDescending(i => i.Name),
@@ -43,7 +39,6 @@ namespace QuanLyNhacCu.Controllers
                 _ => query.OrderBy(i => i.Name)
             };
 
-            // 3. Phân trang
             int totalItems = await query.CountAsync();
             int totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)PageSize));
             page = Math.Clamp(page, 1, totalPages);
@@ -76,7 +71,6 @@ namespace QuanLyNhacCu.Controllers
             return View(vm);
         }
 
-        // GET: Instruments/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
@@ -100,14 +94,12 @@ namespace QuanLyNhacCu.Controllers
             return View(vm);
         }
 
-        // GET: Instruments/Create
         public IActionResult Create()
         {
             LoadCategories();
             return View();
         }
 
-        // POST: Instruments/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,Material,Price,CategoryId")] Instrument instrument)
@@ -123,7 +115,6 @@ namespace QuanLyNhacCu.Controllers
             return View(instrument);
         }
 
-        // GET: Instruments/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -133,7 +124,6 @@ namespace QuanLyNhacCu.Controllers
             return View(instrument);
         }
 
-        // POST: Instruments/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("InstrumentId,Name,Material,Price,CategoryId")] Instrument instrument)
@@ -159,7 +149,6 @@ namespace QuanLyNhacCu.Controllers
             return View(instrument);
         }
 
-        // GET: Instruments/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -170,7 +159,6 @@ namespace QuanLyNhacCu.Controllers
             return View(instrument);
         }
 
-        // POST: Instruments/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -185,7 +173,6 @@ namespace QuanLyNhacCu.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Trang báo lỗi chung
         public IActionResult Error() => View("Error");
 
         private void LoadCategories(object? selected = null)

@@ -9,7 +9,6 @@ builder.Services.AddDbContext<QuanLyNhacCuContext>(options =>
 
 var app = builder.Build();
 
-// Tự áp dụng migration khi chạy (Code First) - tạo DB nếu chưa có
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<QuanLyNhacCuContext>();
