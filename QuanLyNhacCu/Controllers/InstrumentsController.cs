@@ -185,6 +185,9 @@ namespace QuanLyNhacCu.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Trang báo lỗi chung
+        public IActionResult Error() => View("Error");
+
         private void LoadCategories(object? selected = null)
         {
             ViewData["CategoryId"] = new SelectList(
