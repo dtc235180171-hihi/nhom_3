@@ -1,0 +1,88 @@
+@model InstrumentIndexViewModel
+@{
+    ViewData["Title"] = "Danh sách nhạc cụ";
+    // Đảo chiều sắp xếp khi bấm tiêu đề cột
+    string nameSort = Model.SortOrder == "name_asc" ? "name_desc" : "name_asc";
+    string priceSort = Model.SortOrder == "price_asc" ? "price_desc" : "price_asc";
+    string catSort = Model.SortOrder == "category_asc" ? "category_desc" : "category_asc";
+    string Arrow(string key) => Model.SortOrder == key + "_asc" ? " ▲" : Model.SortOrder == key + "_desc" ? " ▼" : "";
+}
+
+<h2>Danh sách nhạc cụ</h2>
+
+<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+    <a asp-action="Create" class="btn btn-primary">+ Thêm nhạc cụ</a>
+
+    <form asp-action="Index" method="get" class="d-flex gap-2">
+        <input type="text" name="searchString" value="@Model.SearchString" class="form-control" placeholder="Tìm theo tên..." />
+        <select name="sortOrder" class="form-select">
+            <option value="name_asc" selected="@(Model.SortOrder == "name_asc")">Tên A → Z</option>
+            <option value="name_desc" selected="@(Model.SortOrder == "name_desc")">Tên Z → A</option>
+            <option value="price_asc" selected="@(Model.SortOrder == "price_asc")">Giá tăng dần</option>
+            <option value="price_desc" selected="@(Model.SortOrder == "price_desc")">Giá giảm dần</option>
+            <option value="category_asc" selected="@(Model.SortOrder == "category_asc")">Loại A → Z</option>
+            <option value="category_desc" selected="@(Model.SortOrder == "category_desc")">Loại Z → A</option>
+        </select>
+        <button type="submit" class="btn btn-outline-secondary">Tìm</button>
+        <a asp-action="Index" class="btn btn-outline-dark">Xóa lọc</a>
+    </form>
+</div>
+
+<p class="text-muted">Tìm thấy @Model.TotalItems kết quả@(string.IsNullOrEmpty(Model.SearchString) ? "" : $" cho \"{Model.SearchString}\"").</p>
+
+<table class="table table-bordered table-hover">
+    <thead class="table-light">
+        <tr>
+            <th><a asp-action="Index" asp-route-sortOrder="@nameSort" asp-route-searchString="@Model.SearchString">Tên nhạc cụ@(Arrow("name"))</a></th>
+            <th>Chất liệu</th>
+            <th class="text-end"><a asp-action="Index" asp-route-sortOrder="@priceSort" asp-route-searchString="@Model.SearchString">Giá (VNĐ)@(Arrow("price"))</a></th>
+            <th><a asp-action="Index" asp-route-sortOrder="@catSort" asp-route-searchString="@Model.SearchString">Loại@(Arrow("category"))</a></th>
+            <th>Xuất xứ</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Items.Any())
+        {
+            <tr><td colspan="6" class="text-center">Không có nhạc cụ nào.</td></tr>
+        }
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td>@item.InstrumentName</td>
+                <td>@item.Material</td>
+                <td class="text-end">@item.Price.ToString("N0")</td>
+                <td>@item.CategoryName</td>
+                <td>@item.Origin</td>
+                <td class="text-nowrap">
+                    <a asp-action="Details" asp-route-id="@item.InstrumentId" class="btn btn-sm btn-info">Xem</a>
+                    <a asp-action="Edit" asp-route-id="@item.InstrumentId" class="btn btn-sm btn-warning">Sửa</a>
+                    <a asp-action="Delete" asp-route-id="@item.InstrumentId" class="btn btn-sm btn-danger">Xóa</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (Model.TotalPages > 1)
+{
+    <nav>
+        <ul class="pagination">
+            <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber - 1)"
+                   asp-route-searchString="@Model.SearchString" asp-route-sortOrder="@Model.SortOrder">« Trước</a>
+            </li>
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                <li class="page-item @(p == Model.PageNumber ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@p"
+                       asp-route-searchString="@Model.SearchString" asp-route-sortOrder="@Model.SortOrder">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber + 1)"
+                   asp-route-searchString="@Model.SearchString" asp-route-sortOrder="@Model.SortOrder">Sau »</a>
+            </li>
+        </ul>
+    </nav>
+}

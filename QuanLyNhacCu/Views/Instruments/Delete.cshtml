@@ -1,0 +1,17 @@
+@model Instrument
+@{
+    ViewData["Title"] = "Xóa nhạc cụ";
+}
+<h2>Xóa nhạc cụ</h2>
+<p class="text-danger">Bạn có chắc muốn xóa nhạc cụ này?</p>
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Name)</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Material)</dt><dd class="col-sm-9">@Model.Material</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Price)</dt><dd class="col-sm-9">@Model.Price.ToString("N0")</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CategoryId)</dt><dd class="col-sm-9">@Model.Category?.Name</dd>
+</dl>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="InstrumentId" />
+    <button type="submit" class="btn btn-danger">Xóa</button>
+    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+</form>

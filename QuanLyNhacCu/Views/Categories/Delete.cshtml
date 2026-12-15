@@ -1,0 +1,23 @@
+@model Category
+@{
+    ViewData["Title"] = "Xóa loại nhạc cụ";
+}
+<h2>Xóa loại nhạc cụ</h2>
+@if (Model.Instruments.Any())
+{
+    <div class="alert alert-warning">Loại này còn @Model.Instruments.Count nhạc cụ, cần xóa hoặc chuyển nhạc cụ sang loại khác trước.</div>
+}
+else
+{
+    <p class="text-danger">Bạn có chắc muốn xóa loại này?</p>
+}
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Name)</dt><dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Origin)</dt><dd class="col-sm-9">@Model.Origin</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Description)</dt><dd class="col-sm-9">@Model.Description</dd>
+</dl>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="CategoryId" />
+    <button type="submit" class="btn btn-danger" disabled="@Model.Instruments.Any()">Xóa</button>
+    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+</form>

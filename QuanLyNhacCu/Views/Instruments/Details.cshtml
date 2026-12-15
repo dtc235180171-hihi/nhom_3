@@ -1,0 +1,15 @@
+@model InstrumentCategoryViewModel
+@{
+    ViewData["Title"] = "Chi tiết nhạc cụ";
+}
+<h2>Chi tiết nhạc cụ</h2>
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.InstrumentName)</dt><dd class="col-sm-9">@Model.InstrumentName</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Material)</dt><dd class="col-sm-9">@Model.Material</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Price)</dt><dd class="col-sm-9">@Model.Price.ToString("N0")</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CategoryName)</dt><dd class="col-sm-9">@Model.CategoryName</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Origin)</dt><dd class="col-sm-9">@Model.Origin</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CategoryDescription)</dt><dd class="col-sm-9">@Model.CategoryDescription</dd>
+</dl>
+<a asp-action="Edit" asp-route-id="@Model.InstrumentId" class="btn btn-warning">Sửa</a>
+<a asp-action="Index" class="btn btn-secondary">Quay lại</a>
